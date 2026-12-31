@@ -17,6 +17,9 @@ section .prompt{gap:clamp(8px,3vw,14px)}
 #nextName.long{font-size:clamp(13px,3.55vw,16px)}
 @media(max-width:359px){#tile{width:53px}section .prompt{gap:6px}#theme{font-size:21px}#theme.long{font-size:16px}}
 section{margin:15px 0 20px;padding:16px}
+#keys .star{font-size:20px}
+#keys .star:not(.used){background:#ffca60;color:var(--green)}
+dialog h2{font-size:clamp(23px,6.6vw,30px)}
 </style>
 <main><header><h1>Domimots</h1><button class="plain" id="rules">Règles</button></header>
 <section><div class="row" style="margin:0;justify-content:space-between"><small id="score"></small><small id="best"></small></div>
@@ -29,7 +32,7 @@ section{margin:15px 0 20px;padding:16px}
 <script>
 const $=s=>document.querySelector(s),input=$('input'),modal=$('dialog')
 const categories=['Animal','Ville','Métier','Aliment','Prénom','Objet','Pays','Végétal','Personnage fictif','Verbe','Marque','Film ou série']
-let words,queue,letter,best=0
+let jokers,words,queue,letter,best=0
 try{best=Number(localStorage.domiUniqueBest)||0}catch{}
 function fill(){
  while(queue.length<5){
@@ -39,16 +42,26 @@ function fill(){
 }
 function normalize(s){return s.toLowerCase().replaceAll('œ','oe').replaceAll('æ','ae').normalize('NFD').replace(/[^a-z]/g,'').toUpperCase()}
 const used=new Set()
+function star(n){
+ const spent=n>jokers
+ return '<span class="star'+(spent?' used':'')+'" aria-label="Joker '+(spent?'utilisé':'disponible')+'">★</span>'
+}
 function keyboard(){
  $('#count').textContent=(26-used.size)+' / 26'
  $('#keys').innerHTML=['AZERTYUIOP','QSDFGHJKLM','WXCVBN'].map(row=>
-  '<div>'+[...row].map(c=>used.has(c)?'<span class="used" aria-label="'+c+' déjà utilisée">'+c+'</span>':'<span>'+c+'</span>').join('')+'</div>'
+  '<div>'+(row==='WXCVBN'?star(2):'')+[...row].map(c=>used.has(c)?'<span class="used" aria-label="'+c+' déjà utilisée">'+c+'</span>':'<span>'+c+'</span>').join('')+(row==='WXCVBN'?star(1):'')+'</div>'
  ).join('')
 }
 function isDouble(v){return v.length>=2 && v[0]===v.at(-1)}
 function preview(){
  const v=normalize(input.value)
- $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':isDouble(v)?'Double gratuit · suite en '+letter+' !':used.has(v.at(-1))?'Finale '+v.at(-1)+' déjà utilisée.':used.size===25?'Dernière lettre !':'Prochaine lettre · '+v.at(-1)+' …':'Finis en vert ou fais un double.'
+ const end=v.at(-1)
+ let hint=jokers?'Finale verte, double ou joker ★':'Finis en vert ou fais un double.'
+ if(v && v[0]!==letter)hint='Commence par '+letter+' !'
+ else if(isDouble(v))hint='Double gratuit · '+letter+' disponible'
+ else if(v.length>1 && used.has(end))hint=jokers?'Finale '+end+' · joker requis ★':'Finale '+end+' déjà utilisée · plus de joker'
+ else if(v.length>1)hint=used.size===25?'Dernière lettre !':'Prochaine lettre · '+end+' …'
+ $('#hint').textContent=hint
 }
 function render(done=false){
  keyboard()
@@ -69,7 +82,7 @@ function render(done=false){
  input.value='';preview()
 }
 function start(first){
- used.clear();words=[];queue=first?['Animal','Ville','Métier','Pays','Aliment']:[]
+ jokers=2;used.clear();words=[];queue=first?['Animal','Ville','Métier','Pays','Aliment']:[]
  letter=first?'P':'ABCDLMPRST'[Math.floor(Math.random()*10)]
  fill();render()
 }
@@ -78,21 +91,36 @@ $('form').onsubmit=e=>{
  e.preventDefault()
  const word=input.value.trim(),v=normalize(word)
  if(!/^[a-zà-öø-ÿœæ]+(?:[ ’'-]+[a-zà-öø-ÿœæ]+)*$/i.test(word)||!v){$('#hint').textContent='Écris un mot en lettres.';return}
- if(v[0]!==letter||(!isDouble(v)&&used.has(v.at(-1)))){preview();return}
+ if(v[0]!==letter){preview();return}
  if(words.some(w=>w.v===v)){$('#hint').textContent='Déjà joué !';return}
- if(!isDouble(v))used.add(v.at(-1))
+ const spend=!isDouble(v)&&used.has(v.at(-1))
+ if(!spend)return play(word,v,false)
+ if(!jokers){$('#hint').textContent='Plus de joker pour cette finale.';return}
+ $('dialog h2').textContent='Utiliser un joker ?'
+ $('dialog p').textContent='La finale '+v.at(-1)+' est déjà grise. Il te reste '+jokers+(jokers===1?' joker.':' jokers.')
+ $('#cancel').hidden=false
+ $('#cancel').textContent='Annuler'
+ $('#ok').textContent='Utiliser ★'
+ $('#ok').onclick=()=>{modal.close();play(word,v,true)}
+ modal.showModal()
+}
+function play(word,v,spend){
+ if(spend)jokers--
+ if(isDouble(v))used.delete(letter)
+ else used.add(v.at(-1))
  words.push({word,cat:queue.shift(),v});letter=v.at(-1);fill()
  best=Math.max(best,words.length);try{localStorage.domiUniqueBest=best}catch{}
  render(used.size===26);if(used.size<26)input.focus()
 }
 function popup(stop){
+ $('#cancel').textContent='Continuer'
  $('dialog h2').textContent=stop?'Abandonner ?':'Comment jouer'
- $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Chaque finale devient grise après usage. Un double commence et finit par la même lettre et compte pour un mot sans changer la couleur de la lettre. Après Panda, tu peux jouer Atlanta même si le A est gris. Tu continues alors en A. Regarde la prochaine catégorie avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : utiliser les 26 lettres !'
+ $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Une finale grise coûte un joker ★ après confirmation. Tu en as deux par partie. Un double commence et finit par la même lettre. Il est gratuit et remet sa lettre en vert. Après Panda → Atlanta → Architecte, seul le E est gris. Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : utiliser les 26 lettres !'
  $('#cancel').hidden=!stop;$('#ok').textContent=stop?'Abandonner':'Compris'
  $('#ok').onclick=()=>{modal.close();if(stop)render(true)}
  modal.showModal()
 }
-$('#cancel').onclick=()=>modal.close()
+$('#cancel').onclick=()=>{modal.close();input.focus()}
 $('#rules').onclick=()=>popup(false)
 $('#stop').onclick=()=>popup(true)
 $('#again').onclick=()=>start(false)
