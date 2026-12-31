@@ -36,9 +36,10 @@ function keyboard(){
   '<div>'+[...row].map(c=>used.has(c)?'<span class="used" aria-label="'+c+' déjà utilisée">'+c+'</span>':'<span>'+c+'</span>').join('')+'</div>'
  ).join('')
 }
+function isDouble(v){return v.length>=2 && v[0]===v.at(-1)}
 function preview(){
  const v=normalize(input.value)
- $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':used.has(v.at(-1))?'Finale '+v.at(-1)+' déjà utilisée.':used.size===25?'Dernière lettre !':'Puis '+queue[1].toLowerCase()+' en '+v.at(-1)+' …':'Termine par une lettre verte.'
+ $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':isDouble(v)?'Double gratuit · '+queue[1]+' en '+letter+' !':used.has(v.at(-1))?'Finale '+v.at(-1)+' déjà utilisée.':used.size===25?'Dernière lettre !':'Puis '+queue[1].toLowerCase()+' en '+v.at(-1)+' …':'Finis en vert ou fais un double.'
 }
 function render(done=false){
  keyboard()
@@ -48,8 +49,8 @@ function render(done=false){
  $('#theme').textContent=done?(used.size===26?'Bravo !':'Fin de partie'):queue[0]
  for(const s of ['form','#hint','#next','#stop'])$(s).hidden=done
  $('#again').hidden=!done
- $('#next').hidden=done||used.size===25
- $('#next').innerHTML='<b>À venir</b>'+queue.slice(1,26-used.size).map((c,i)=>'<article><span>'+String(words.length+i+2).padStart(2,'0')+'</span>'+c+'<i>↘</i></article>').join('')
+ $('#next').hidden=done
+ $('#next').innerHTML='<b>À venir</b>'+queue.slice(1).map((c,i)=>'<article><span>'+String(words.length+i+2).padStart(2,'0')+'</span>'+c+'<i>↘</i></article>').join('')
  $('#chain').textContent=words.length?'':'Pas encore de mot.'
  words.forEach(({word,cat},i)=>{
  const tag=document.createElement('strong')
@@ -68,16 +69,16 @@ $('form').onsubmit=e=>{
  e.preventDefault()
  const word=input.value.trim(),v=normalize(word)
  if(!/^[a-zà-öø-ÿœæ]+(?:[ ’'-]+[a-zà-öø-ÿœæ]+)*$/i.test(word)||!v){$('#hint').textContent='Écris un mot en lettres.';return}
- if(v[0]!==letter||used.has(v.at(-1))){preview();return}
+ if(v[0]!==letter||(!isDouble(v)&&used.has(v.at(-1)))){preview();return}
  if(words.some(w=>w.v===v)){$('#hint').textContent='Déjà joué !';return}
- used.add(v.at(-1))
+ if(!isDouble(v))used.add(v.at(-1))
  words.push({word,cat:queue.shift(),v});letter=v.at(-1);fill()
  best=Math.max(best,words.length);try{localStorage.domiUniqueBest=best}catch{}
  render(used.size===26);if(used.size<26)input.focus()
 }
 function popup(stop){
  $('dialog h2').textContent=stop?'Abandonner ?':'Comment jouer'
- $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Chaque finale ne sert qu’une fois. Après Panda, le A devient gris. Le mot suivant doit commencer par A et finir par une lettre verte. Le P de départ reste disponible. Regarde les quatre prochaines catégories avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : 26 mots !'
+ $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Chaque finale devient grise après usage. Un double commence et finit par la même lettre et compte pour un mot sans changer la couleur de la lettre. Après Panda, tu peux jouer Atlanta même si le A est gris. Tu continues alors en A. Regarde les quatre prochaines catégories avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : utiliser les 26 lettres !'
  $('#cancel').hidden=!stop;$('#ok').textContent=stop?'Abandonner':'Compris'
  $('#ok').onclick=()=>{modal.close();if(stop)render(true)}
  modal.showModal()
