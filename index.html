@@ -1,20 +1,27 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Domimots · Solo</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f5eb;color:#172e29;font:16px system-ui}main{max-width:510px;margin:auto;padding:22px 16px}header,.row,form,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}h1,h2{font:bold 36px Georgia;margin:0;letter-spacing:-1.6px}h1:before{content:'⠿';display:inline-block;background:#ffc75a;border:2px solid;border-radius:7px;transform:rotate(-12deg);font:25px system-ui;margin-right:10px;padding:1px 5px}button,input{font:inherit;color:inherit;border:0;border-radius:12px;padding:13px;font-weight:650}button{cursor:pointer;background:#ffca60;color:#172e29}button:active{transform:translateY(2px)}.plain{background:transparent;text-decoration:underline;text-underline-offset:4px;padding:10px 0;font-size:14px}small,b{font:bold 12px system-ui;letter-spacing:1.4px;text-transform:uppercase}section{margin:22px 0;background:#115348;color:white;padding:21px;border-radius:23px;box-shadow:0 5px #123b34}section .row{justify-content:flex-start;gap:16px;margin:18px 0}#tile{font:bold 47px Georgia;background:#fff9e9;color:#184d40;padding:7px 0;text-align:center;width:68px;border-radius:12px;box-shadow:0 4px #d9d4c7;flex:none}input{min-width:0;width:100%;background:white;color:#16382e;font-size:18px}#hint{font-size:14px;margin-top:12px;color:#ffdf99;overflow-wrap:anywhere}article{background:white;border:1px solid #deddd3;border-radius:13px;padding:12px 15px;margin:8px 0;font-weight:600}article span{color:#69837a;font-size:13px;margin-right:16px}article i{float:right;color:#638377;font-style:normal}footer{margin:12px 0;color:#745041}dialog{border:none;border-radius:20px;max-width:min(390px,92vw);padding:24px;color:inherit}dialog::backdrop{background:#102e27a8}p{line-height:1.5}#chain{overflow-wrap:anywhere;line-height:1.9}#chain strong{color:#007667}h2{font-size:31px} [hidden]{display:none}
+
+#keys{margin:0 0 20px}
+#keys div{display:flex;justify-content:center;gap:4px;margin-top:5px}
+#keys span{width:calc((100% - 36px)/10);background:#297957;color:white;text-align:center;border-radius:6px;font:bold 15px/34px system-ui}
+#keys .used{background:#d6dad6;color:#535d58}
+article{padding:8px 14px;margin:5px 0}
+section{margin:15px 0 20px;padding:16px}
 </style>
 <main><header><h1>Domimots</h1><button class="plain" id="rules">Règles</button></header>
 <section><div class="row" style="margin:0;justify-content:space-between"><small id="score"></small><small id="best"></small></div>
 <div class="row"><div id="tile"></div><h2 id="theme"></h2></div>
 <form><input aria-label="Ton mot" placeholder="Ton mot…" autocomplete="off" maxlength="60" enterkeyhint="send"><button>Valider</button></form>
 <div id="hint" aria-live="polite"></div><button hidden id="again">Nouvelle partie ↗</button></section>
-<div id="next"></div><footer><button id="stop" class="plain">Abandonner</button><small>Solo · Sans chrono</small></footer>
+<div class="row"><b>Finales disponibles</b><b id="count"></b></div><div id="keys"></div><div id="next"></div><footer><button id="stop" class="plain">Abandonner</button><small>Solo · Sans chrono</small></footer>
 <b>Ta chaîne</b><div id="chain"></div></main>
 <dialog><h2></h2><p></p><div class="row"><button id="cancel" class="plain">Continuer</button><button id="ok"></button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),input=$('input'),modal=$('dialog')
 const categories=['Animal','Ville','Métier','Aliment','Prénom','Objet','Pays','Végétal','Personnage fictif','Verbe','Marque','Film ou série']
 let words,queue,letter,best=0
-try{best=Number(localStorage.domibest)||0}catch{}
+try{best=Number(localStorage.domiUniqueBest)||0}catch{}
 function fill(){
  while(queue.length<5){
  const choices=categories.filter(c=>!queue.slice(-4).includes(c))
@@ -22,18 +29,27 @@ function fill(){
  }
 }
 function normalize(s){return s.toLowerCase().replaceAll('œ','oe').replaceAll('æ','ae').normalize('NFD').replace(/[^a-z]/g,'').toUpperCase()}
+const used=new Set()
+function keyboard(){
+ $('#count').textContent=(26-used.size)+' / 26'
+ $('#keys').innerHTML=['AZERTYUIOP','QSDFGHJKLM','WXCVBN'].map(row=>
+  '<div>'+[...row].map(c=>used.has(c)?'<span class="used" aria-label="'+c+' déjà utilisée">'+c+'</span>':'<span>'+c+'</span>').join('')+'</div>'
+ ).join('')
+}
 function preview(){
  const v=normalize(input.value)
- $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':'Puis '+queue[1].toLowerCase()+' en '+v.at(-1)+' …':'À toi de vérifier la catégorie. Mot définitif.'
+ $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':used.has(v.at(-1))?'Finale '+v.at(-1)+' déjà utilisée.':used.size===25?'Dernière lettre !':'Puis '+queue[1].toLowerCase()+' en '+v.at(-1)+' …':'Termine par une lettre verte.'
 }
 function render(done=false){
+ keyboard()
  $('#score').textContent=words.length+' mot'+(words.length===1?'':'s')
  $('#best').textContent='Record · '+best
  $('#tile').textContent=done?words.length:letter
- $('#theme').textContent=done?'Fin de partie':queue[0]
+ $('#theme').textContent=done?(used.size===26?'Bravo !':'Fin de partie'):queue[0]
  for(const s of ['form','#hint','#next','#stop'])$(s).hidden=done
  $('#again').hidden=!done
- $('#next').innerHTML='<b>À venir</b>'+queue.slice(1).map((c,i)=>'<article><span>'+String(words.length+i+2).padStart(2,'0')+'</span>'+c+'<i>↘</i></article>').join('')
+ $('#next').hidden=done||used.size===25
+ $('#next').innerHTML='<b>À venir</b>'+queue.slice(1,26-used.size).map((c,i)=>'<article><span>'+String(words.length+i+2).padStart(2,'0')+'</span>'+c+'<i>↘</i></article>').join('')
  $('#chain').textContent=words.length?'':'Pas encore de mot.'
  words.forEach(({word,cat},i)=>{
  const tag=document.createElement('strong')
@@ -43,7 +59,7 @@ function render(done=false){
  input.value='';preview()
 }
 function start(first){
- words=[];queue=first?['Animal','Ville','Métier','Pays','Aliment']:[]
+ used.clear();words=[];queue=first?['Animal','Ville','Métier','Pays','Aliment']:[]
  letter=first?'P':'ABCDLMPRST'[Math.floor(Math.random()*10)]
  fill();render()
 }
@@ -52,15 +68,16 @@ $('form').onsubmit=e=>{
  e.preventDefault()
  const word=input.value.trim(),v=normalize(word)
  if(!/^[a-zà-öø-ÿœæ]+(?:[ ’'-]+[a-zà-öø-ÿœæ]+)*$/i.test(word)||!v){$('#hint').textContent='Écris un mot en lettres.';return}
- if(v[0]!==letter){preview();return}
+ if(v[0]!==letter||used.has(v.at(-1))){preview();return}
  if(words.some(w=>w.v===v)){$('#hint').textContent='Déjà joué !';return}
+ used.add(v.at(-1))
  words.push({word,cat:queue.shift(),v});letter=v.at(-1);fill()
- best=Math.max(best,words.length);try{localStorage.domibest=best}catch{}
- render();input.focus()
+ best=Math.max(best,words.length);try{localStorage.domiUniqueBest=best}catch{}
+ render(used.size===26);if(used.size<26)input.focus()
 }
 function popup(stop){
  $('dialog h2').textContent=stop?'Abandonner ?':'Comment jouer'
- $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Ex. Chat → Toulouse → Écrivain. Regarde les quatre prochaines catégories avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Va le plus loin possible.'
+ $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Chaque finale ne sert qu’une fois. Après Panda, le A devient gris. Le mot suivant doit commencer par A et finir par une lettre verte. Le P de départ reste disponible. Regarde les quatre prochaines catégories avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : 26 mots !'
  $('#cancel').hidden=!stop;$('#ok').textContent=stop?'Abandonner':'Compris'
  $('#ok').onclick=()=>{modal.close();if(stop)render(true)}
  modal.showModal()
