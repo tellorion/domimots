@@ -1,20 +1,29 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Domimots · Solo</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f8f5eb;color:#172e29;font:16px system-ui}main{max-width:510px;margin:auto;padding:22px 16px}header,.row,form,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}h1,h2{font:bold 36px Georgia;margin:0;letter-spacing:-1.6px}h1:before{content:'⠿';display:inline-block;background:#ffc75a;border:2px solid;border-radius:7px;transform:rotate(-12deg);font:25px system-ui;margin-right:10px;padding:1px 5px}button,input{font:inherit;color:inherit;border:0;border-radius:12px;padding:13px;font-weight:650}button{cursor:pointer;background:#ffca60;color:#172e29}button:active{transform:translateY(2px)}.plain{background:transparent;text-decoration:underline;text-underline-offset:4px;padding:10px 0;font-size:14px}small,b{font:bold 12px system-ui;letter-spacing:1.4px;text-transform:uppercase}section{margin:22px 0;background:#115348;color:white;padding:21px;border-radius:23px;box-shadow:0 5px #123b34}section .row{justify-content:flex-start;gap:16px;margin:18px 0}#tile{font:bold 47px Georgia;background:#fff9e9;color:#184d40;padding:7px 0;text-align:center;width:68px;border-radius:12px;box-shadow:0 4px #d9d4c7;flex:none}input{min-width:0;width:100%;background:white;color:#16382e;font-size:18px}#hint{font-size:14px;margin-top:12px;color:#ffdf99;overflow-wrap:anywhere}article{background:white;border:1px solid #deddd3;border-radius:13px;padding:12px 15px;margin:8px 0;font-weight:600}article span{color:#69837a;font-size:13px;margin-right:16px}article i{float:right;color:#638377;font-style:normal}footer{margin:12px 0;color:#745041}dialog{border:none;border-radius:20px;max-width:min(390px,92vw);padding:24px;color:inherit}dialog::backdrop{background:#102e27a8}p{line-height:1.5}#chain{overflow-wrap:anywhere;line-height:1.9}#chain strong{color:#007667}h2{font-size:31px} [hidden]{display:none}
+:root{--green:#115348}
+
+*{box-sizing:border-box}body{margin:0;background:#f8f5eb;color:#172e29;font:16px system-ui}main{max-width:510px;margin:auto;padding:22px 16px}header,.row,form,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}h1,h2{font:bold 36px Georgia;margin:0;letter-spacing:-1.6px}h1:before{content:'⠿';display:inline-block;background:#ffc75a;border:2px solid;border-radius:7px;transform:rotate(-12deg);font:25px system-ui;margin-right:10px;padding:1px 5px}button,input{font:inherit;color:inherit;border:0;border-radius:12px;padding:13px;font-weight:650}button{cursor:pointer;background:#ffca60;color:#172e29}button:active{transform:translateY(2px)}.plain{background:transparent;text-decoration:underline;text-underline-offset:4px;padding:10px 0;font-size:14px}small,b{font:bold 12px system-ui;letter-spacing:1.4px;text-transform:uppercase}section{margin:22px 0;background:var(--green);color:white;padding:21px;border-radius:23px;box-shadow:0 5px #123b34}section .row{justify-content:flex-start;gap:16px;margin:18px 0}#tile{font:bold 47px Georgia;background:#fff9e9;color:#184d40;padding:7px 0;text-align:center;width:68px;border-radius:12px;box-shadow:0 4px #d9d4c7;flex:none}input{min-width:0;width:100%;background:white;color:#16382e;font-size:18px}#hint{font-size:14px;margin-top:12px;color:#ffdf99;overflow-wrap:anywhere}footer{margin:12px 0;color:#745041}dialog{border:none;border-radius:20px;max-width:min(390px,92vw);padding:24px;color:inherit}dialog::backdrop{background:#102e27a8}p{line-height:1.5}#chain{overflow-wrap:anywhere;line-height:1.9}#chain strong{color:#007667}h2{font-size:31px} [hidden]{display:none}
 
 #keys{margin:0 0 20px}
 #keys div{display:flex;justify-content:center;gap:4px;margin-top:5px}
-#keys span{width:calc((100% - 36px)/10);background:#297957;color:white;text-align:center;border-radius:6px;font:bold 15px/34px system-ui}
+#keys span{width:calc((100% - 36px)/10);background:var(--green);color:white;text-align:center;border-radius:6px;font:bold 15px/34px system-ui}
 #keys .used{background:#d6dad6;color:#535d58}
-article{padding:14px 16px;margin:7px 0;font-size:clamp(21px,6vw,26px);display:flex;align-items:center}article i{margin-left:auto}
+section .prompt{gap:clamp(8px,3vw,14px)}
+#theme{flex:1;min-width:0;font-size:clamp(21px,7.6vw,31px);line-height:1.04;letter-spacing:-.04em}
+#theme.long{font-size:clamp(16px,5.6vw,25px)}
+#next{flex:none;width:clamp(94px,27vw,122px);border-radius:13px;background:white;color:var(--green);padding:7px 4px;text-align:center}
+#next b{display:block;color:#50726b;font-size:10px;letter-spacing:1.2px;margin-bottom:3px}
+#nextName{display:block;font:bold 17px/1.1 Georgia}
+#nextName.long{font-size:clamp(13px,3.55vw,16px)}
+@media(max-width:359px){#tile{width:53px}section .prompt{gap:6px}#theme{font-size:21px}#theme.long{font-size:16px}}
 section{margin:15px 0 20px;padding:16px}
 </style>
 <main><header><h1>Domimots</h1><button class="plain" id="rules">Règles</button></header>
 <section><div class="row" style="margin:0;justify-content:space-between"><small id="score"></small><small id="best"></small></div>
-<div class="row"><div id="tile"></div><h2 id="theme"></h2></div>
+<div class="row prompt"><div id="tile"></div><h2 id="theme"></h2><div id="next"><b>À venir</b><span id="nextName"></span></div></div>
 <form><input aria-label="Ton mot" placeholder="Ton mot…" autocomplete="off" maxlength="60" enterkeyhint="send"><button>Valider</button></form>
 <div id="hint" aria-live="polite"></div><button hidden id="again">Nouvelle partie ↗</button></section>
-<div class="row"><b>Finales disponibles</b><b id="count"></b></div><div id="keys"></div><div id="next"></div><footer><button id="stop" class="plain">Abandonner</button><small>Solo · Sans chrono</small></footer>
+<div class="row"><b>Finales disponibles</b><b id="count"></b></div><div id="keys"></div><footer><button id="stop" class="plain">Abandonner</button><small>Solo · Sans chrono</small></footer>
 <b>Ta chaîne</b><div id="chain"></div></main>
 <dialog><h2></h2><p></p><div class="row"><button id="cancel" class="plain">Continuer</button><button id="ok"></button></div></dialog>
 <script>
@@ -39,7 +48,7 @@ function keyboard(){
 function isDouble(v){return v.length>=2 && v[0]===v.at(-1)}
 function preview(){
  const v=normalize(input.value)
- $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':isDouble(v)?'Double gratuit · '+queue[1]+' en '+letter+' !':used.has(v.at(-1))?'Finale '+v.at(-1)+' déjà utilisée.':used.size===25?'Dernière lettre !':'Puis '+queue[1].toLowerCase()+' en '+v.at(-1)+' …':'Finis en vert ou fais un double.'
+ $('#hint').textContent=v? v[0]!==letter?'Commence par '+letter+' !':isDouble(v)?'Double gratuit · suite en '+letter+' !':used.has(v.at(-1))?'Finale '+v.at(-1)+' déjà utilisée.':used.size===25?'Dernière lettre !':'Prochaine lettre · '+v.at(-1)+' …':'Finis en vert ou fais un double.'
 }
 function render(done=false){
  keyboard()
@@ -49,8 +58,8 @@ function render(done=false){
  $('#theme').textContent=done?(used.size===26?'Bravo !':'Fin de partie'):queue[0]
  for(const s of ['form','#hint','#next','#stop'])$(s).hidden=done
  $('#again').hidden=!done
- $('#next').hidden=done
- $('#next').innerHTML='<b>À venir</b><article><span>'+String(words.length+2).padStart(2,'0')+'</span>'+queue[1]+'<i>↘</i></article>'
+ $('#nextName').textContent=queue[1]
+ for(const id of ['#theme','#nextName'])$(id).classList.toggle('long',$(id).textContent.length>8)
  $('#chain').textContent=words.length?'':'Pas encore de mot.'
  words.forEach(({word,cat},i)=>{
  const tag=document.createElement('strong')
