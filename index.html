@@ -20,13 +20,19 @@ section{margin:15px 0 20px;padding:16px}
 #keys .star{font-size:20px}
 #keys .star:not(.used){background:#ffca60;color:var(--green)}
 dialog h2{font-size:clamp(23px,6.6vw,30px)}
+h1{display:flex;align-items:center;font:900 clamp(24px,7.6vw,34px)/1.1 ui-rounded,"Avenir Next",system-ui,sans-serif;letter-spacing:-.045em;color:var(--green)}
+h1:before{letter-spacing:0;color:#172e29}
+#score{display:flex;align-items:baseline;gap:8px;color:#ffcf70}
+#points{font:850 32px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+section .prompt{margin-top:12px}
+#hint:empty{margin:0}
 </style>
-<main><header><h1>Domimots</h1><button class="plain" id="rules">Règles</button></header>
-<section><div class="row" style="margin:0;justify-content:space-between"><small id="score"></small><small id="best"></small></div>
+<main><header><h1>DOMIMOTS</h1><button class="plain" id="rules">Règles</button></header>
+<section><div class="row" style="margin:0;justify-content:space-between"><div id="score" aria-live="polite"><span id="points"></span><small id="unit"></small></div><small id="best"></small></div>
 <div class="row prompt"><div id="tile"></div><h2 id="theme"></h2><div id="next"><b>À venir</b><span id="nextName"></span></div></div>
 <form><input aria-label="Ton mot" placeholder="Ton mot…" autocomplete="off" maxlength="60" enterkeyhint="send"><button>Valider</button></form>
 <div id="hint" aria-live="polite"></div><button hidden id="again">Nouvelle partie ↗</button></section>
-<div class="row"><b>Finales disponibles</b><b id="count"></b></div><div id="keys"></div><footer><button id="stop" class="plain">Abandonner</button><small>Solo · Sans chrono</small></footer>
+<div id="keys"></div><footer><button id="stop" class="plain">Abandonner</button><small>Solo · Sans chrono</small></footer>
 <b>Ta chaîne</b><div id="chain"></div></main>
 <dialog><h2></h2><p></p><div class="row"><button id="cancel" class="plain">Continuer</button><button id="ok"></button></div></dialog>
 <script>
@@ -47,7 +53,6 @@ function star(n){
  return '<span class="star'+(spent?' used':'')+'" aria-label="Joker '+(spent?'utilisé':'disponible')+'">★</span>'
 }
 function keyboard(){
- $('#count').textContent=(26-used.size)+' / 26'
  $('#keys').innerHTML=['AZERTYUIOP','QSDFGHJKLM','WXCVBN'].map(row=>
   '<div>'+(row==='WXCVBN'?star(2):'')+[...row].map(c=>used.has(c)?'<span class="used" aria-label="'+c+' déjà utilisée">'+c+'</span>':'<span>'+c+'</span>').join('')+(row==='WXCVBN'?star(1):'')+'</div>'
  ).join('')
@@ -56,7 +61,7 @@ function isDouble(v){return v.length>=2 && v[0]===v.at(-1)}
 function preview(){
  const v=normalize(input.value)
  const end=v.at(-1)
- let hint=jokers?'Finale verte, double ou joker ★':'Finis en vert ou fais un double.'
+ let hint=''
  if(v && v[0]!==letter)hint='Commence par '+letter+' !'
  else if(isDouble(v))hint='Double gratuit · '+letter+' disponible'
  else if(v.length>1 && used.has(end))hint=jokers?'Finale '+end+' · joker requis ★':'Finale '+end+' déjà utilisée · plus de joker'
@@ -65,7 +70,8 @@ function preview(){
 }
 function render(done=false){
  keyboard()
- $('#score').textContent=words.length+' mot'+(words.length===1?'':'s')
+ $('#points').textContent=words.length
+ $('#unit').textContent=words.length>1?'points':'point'
  $('#best').textContent='Record · '+best
  $('#tile').textContent=done?words.length:letter
  $('#theme').textContent=done?(used.size===26?'Bravo !':'Fin de partie'):queue[0]
