@@ -6,7 +6,7 @@
 #keys div{display:flex;justify-content:center;gap:4px;margin-top:5px}
 #keys span{width:calc((100% - 36px)/10);background:#297957;color:white;text-align:center;border-radius:6px;font:bold 15px/34px system-ui}
 #keys .used{background:#d6dad6;color:#535d58}
-article{padding:8px 14px;margin:5px 0}
+article{padding:14px 16px;margin:7px 0;font-size:clamp(21px,6vw,26px);display:flex;align-items:center}article i{margin-left:auto}
 section{margin:15px 0 20px;padding:16px}
 </style>
 <main><header><h1>Domimots</h1><button class="plain" id="rules">Règles</button></header>
@@ -50,7 +50,7 @@ function render(done=false){
  for(const s of ['form','#hint','#next','#stop'])$(s).hidden=done
  $('#again').hidden=!done
  $('#next').hidden=done
- $('#next').innerHTML='<b>À venir</b>'+queue.slice(1).map((c,i)=>'<article><span>'+String(words.length+i+2).padStart(2,'0')+'</span>'+c+'<i>↘</i></article>').join('')
+ $('#next').innerHTML='<b>À venir</b><article><span>'+String(words.length+2).padStart(2,'0')+'</span>'+queue[1]+'<i>↘</i></article>'
  $('#chain').textContent=words.length?'':'Pas encore de mot.'
  words.forEach(({word,cat},i)=>{
  const tag=document.createElement('strong')
@@ -78,7 +78,7 @@ $('form').onsubmit=e=>{
 }
 function popup(stop){
  $('dialog h2').textContent=stop?'Abandonner ?':'Comment jouer'
- $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Chaque finale devient grise après usage. Un double commence et finit par la même lettre et compte pour un mot sans changer la couleur de la lettre. Après Panda, tu peux jouer Atlanta même si le A est gris. Tu continues alors en A. Regarde les quatre prochaines catégories avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : utiliser les 26 lettres !'
+ $('dialog p').textContent=stop?'Ta chaîne s’arrêtera ici. Ton record sera conservé.':'Trouve un mot de la catégorie indiquée. Sa dernière lettre devient la première du mot suivant. Chaque finale devient grise après usage. Un double commence et finit par la même lettre et compte pour un mot sans changer la couleur de la lettre. Après Panda, tu peux jouer Atlanta même si le A est gris. Tu continues alors en A. Regarde la prochaine catégorie avant de valider ! Chaque mot est définitif. Les accents sont ignorés et les doublons refusés. Tu vérifies toi-même que le mot existe et correspond au thème. Objectif : utiliser les 26 lettres !'
  $('#cancel').hidden=!stop;$('#ok').textContent=stop?'Abandonner':'Compris'
  $('#ok').onclick=()=>{modal.close();if(stop)render(true)}
  modal.showModal()
